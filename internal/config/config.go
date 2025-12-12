@@ -21,56 +21,51 @@ type Config struct {
 
 // LoadConfig reads configuration from environment variables and returns a Config struct.
 func Load() *Config {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
+    port := os.Getenv("PORT")
+    if port == "" {
+        port = "8080"
+    }
 
-	db := os.Getenv("DATABASE_URL")
+    db := os.Getenv("DATABASE_URL")
 
-	ttlStr := os.Getenv("SESSION_TTL")
-	if ttlStr == "" {
-		ttlStr = "168h" // default to 1 hour
-	}
+    // parse SESSION_TTL
+    ttlStr := os.Getenv("SESSION_TTL")
+    if ttlStr == "" {
+        ttlStr = "168h"
+    }
+    ttl, err := time.ParseDuration(ttlStr)
+    if err != nil {
+        ttl = 168 * time.Hour
+    }
 
-	ttl, _ := time.ParseDuration(ttlStr)
+    cookieName := os.Getenv("COOKIE_NAME")
+    if cookieName == "" {
+        cookieName = "session"
+    }
+    cookieDomain := os.Getenv("COOKIE_DOMAIN")
 
-	cookieName := os.Getenv("COOKIE_NAME")
-	if cookieName == "" {
-		cookieName = "session"
-	}
+    bcryptCost := 12
+    if v := os.Getenv("BCRYPT_COST"); v != "" {
+        if n, err := strconv.Atoi(v); err == nil {
+            bcryptCost = n
+        }
+    }
 
-	cookieName := os.Getenv("COOKIE_NAME")
-	if cookieName == "" {
-		cookieName = "session"
-	}
+    dev := false
+    if os.Getenv("DEV") == "true" {
+        dev = true
+    }
 
-	cookieDomain := os.Getenv("COOKIE_DOMAIN")
+    cookieSecure := !dev
 
-	bcryptCost := 12
-
-	if v := os.Getenv("BCRYPT_COST"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			bcryptCost = n
-		}		
-	}
-
-	dev := false
-	if os.Getenv("DEV_MODE") == "true" {
-		dev = true
-	}
-
-	cookieSecure := !dev
-
-	return &Config{
-		Port:         port,
-		DatabaseURL:  db,
-		SessionTTL:   ttl,
-		CookieName:   cookieName,
-		CookieSecure: cookieSecure,
-		CookieDomain: cookieDomain,
-		BcryptCost:   bcryptCost,
-		DevMode:      dev,
-	}
-
+    return &Config{
+        Port:         port,
+        DatabaseURL:  db,
+        SessionTTL:   ttl,
+        CookieName:   cookieName,
+        CookieDomain: cookieDomain,
+        CookieSecure: cookieSecure,
+        BcryptCost:   bcryptCost,
+        DevMode:      dev,
+    }
 }
